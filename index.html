@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#95e1f6">
+<title>海鹦邮局 · Puffin Post</title>
+<meta name="description" content="Deliver island mail in 12 bite-sized sailing puzzles. Each letter stops your boat just once. 海鹦邮局，十二条航线，收信解谜。">
+<style>
+:root{
+  --ink:#153651; --paper:#fff7d9; --gold:#ffcc50; --coral:#ef5347;
+  font-family:"Trebuchet MS","Microsoft YaHei","PingFang SC",sans-serif;
+  color:var(--ink); font-weight:700; font-size:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#9ce6f8;min-height:100svh;display:grid;place-items:center;user-select:none;-webkit-user-select:none}
+canvas{image-rendering:pixelated;display:block}
+#scenery{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible,#sea:focus-visible{outline:3px solid #ff6d37;outline-offset:3px}
+button:disabled{cursor:default;color:#728690}
+button:disabled canvas{opacity:.53}
+.key,.panel,dialog{
+  border:3px solid var(--ink);background:var(--paper);border-radius:15px;
+  box-shadow:inset 0 3px #fffefa,inset 0 -5px #efcc90,0 4px 0 var(--ink),0 8px 0 #1a455031;
+}
+.key{border-radius:13px;min-height:46px;padding:3px 10px 7px;line-height:1.2}
+.yellow{background:var(--gold);box-shadow:inset 0 3px #ffea97,inset 0 -5px #f49937,0 4px var(--ink),0 8px #1a455031}
+@media(hover:hover){.key:enabled:hover{filter:brightness(1.055);transform:translateY(-1px)} #port:hover,.link:hover{color:#bd422e}}
+.key:enabled:active{transform:translateY(3px);box-shadow:inset 0 -3px #efb16a,0 1px var(--ink)}
+main{
+  --size:min(546px,calc(100vw - 46px),calc(92svh - 251px));
+  width:calc(var(--size) + 28px);display:grid;gap:16px;justify-items:stretch;padding:14px 0 20px;
+}
+header{display:flex;align-items:center;justify-content:center;min-width:0}
+h1{display:flex;align-items:center;justify-content:center;margin:0 0 7px;gap:14px;color:#fff8d8;
+ font-size:clamp(40px,6.6svh,62px);font-weight:1000;letter-spacing:.06em;line-height:1.2;
+ -webkit-text-stroke:.1em var(--ink);paint-order:stroke fill;text-shadow:0 .065em var(--coral),0 .115em var(--ink),0 .15em #1c3c5655;white-space:nowrap}
+:lang(en) h1{letter-spacing:-.045em;font-family:"Arial Black","Trebuchet MS",sans-serif;font-size:clamp(40px,6.7svh,64px)}
+#logo{width:1.5em;transform:rotate(-9deg)}
+nav{position:fixed;top:24px;right:24px;display:flex;gap:10px}
+nav .key{width:46px;font-size:17px;padding-inline:0}
+#help{font-size:23px;font-family:Arial,sans-serif;font-weight:900}
+.panel{padding:0 11px 4px;min-width:0}
+.status,.stats,.mail,.counter,#port,.actions,.row{display:flex;align-items:center}
+.status{height:55px;justify-content:space-between;padding:0 2px}
+#port{font-size:18px;font-weight:900;min-height:44px}
+#number{font:bold 17px/1.6 "Trebuchet MS",sans-serif;padding:0 6px;background:#157287;border-radius:7px;color:white}
+.down{border:5px solid transparent;border-top:6px solid;margin:6px 0 0 1px}
+.stats{gap:15px;font-variant-numeric:tabular-nums}
+.counter,.mail{gap:6px}
+.counter{border-left:2px solid #dfca97;padding-left:15px}
+#par{font-size:14px;color:#446077}
+#sea{width:100%;aspect-ratio:1;outline:3px solid var(--ink);border-radius:5px;cursor:pointer;touch-action:none}
+#message{align-content:center;text-align:center;min-height:53px;line-height:1.4;font-size:16px;padding:3px 0}
+#message b{color:#ac3e28;font-weight:900}
+.actions{gap:12px}
+.actions button{flex:1;font-size:17px;font-weight:800;min-width:0;height:53px}
+kbd{font:700 12px/1.35 "Trebuchet MS",sans-serif;border:1px solid #253e5577;border-bottom-width:2px;padding:0 4px;border-radius:5px}
+dialog{color:var(--ink);text-align:center;padding:24px 22px 26px;width:min(405px,92vw);max-height:94svh;overflow-y:auto}
+dialog::backdrop{background:#10304e8c}
+h2{font-size:25px;margin:0 0 15px}
+p{margin:12px 0;line-height:1.55}
+.close{position:absolute;top:6px;right:6px;font-size:26px;width:40px;height:40px}
+.row{gap:12px;margin-top:16px}
+.row button{flex:1}
+.link{margin-bottom:-6px;margin-top:18px;text-decoration:underline;text-underline-offset:4px}
+#map{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 9px}
+#map .key{padding-inline:2px;flex-direction:column;min-height:64px;font-size:14px;gap:4px}
+#map small{font-size:13px;color:#3f6072}
+#map .gold small{color:#8c360b}
+#rules{text-align:left;font-weight:600}
+#rules p{display:flex;gap:12px;align-items:center}
+#rules canvas{flex:none}
+#feedback{display:block;margin-top:18px;color:#116576;text-underline-offset:3px}
+#feedback + small{display:block;margin-top:5px;color:#446077}
+#seal{border:3px double currentColor;color:#b33d32;transform:rotate(-8deg);border-radius:50%;display:inline-block;font-size:14px;padding:9px 16px;margin:2px 0 13px;letter-spacing:.06em}
+#letter{padding:18px 14px 13px;background:#fffef4;border-block:5px solid;border-image:repeating-linear-gradient(-48deg,#df574a 0 9px,#fffbec 9px 17px,#27859c 17px 26px,#fffbec 26px 34px) 5}
+#letter canvas{margin:auto}
+#letter p{margin:6px 0;font-size:17px}
+#score{margin-top:12px;font-size:15px}
+@media(max-height:820px){
+  main{--size:calc(92svh - 215px);gap:14px;padding:11px 0 15px}
+  .status{height:48px}
+  #message{min-height:46px;font-size:15px}
+  .actions button{height:47px}
+}
+@media(max-width:920px),(max-height:705px){
+  main{--size:min(510px,calc(100vw - 46px),calc(100svh - 280px));gap:14px;padding:13px 0 17px}
+  header{justify-content:space-between;padding:0 3px}
+  nav{position:static;gap:8px}
+  nav .key{min-height:40px;width:40px}
+  h1,:lang(en) h1{font-size:clamp(24px,min(7.4vw,5svh),39px);gap:8px}
+  .status{height:50px}
+  #message{min-height:52px}
+  .actions button{height:48px}
+}
+@media(max-width:530px),(max-height:705px){
+  main{--size:min(460px,calc(100vw - 44px),max(270px,calc(100svh - 267px)));gap:13px}
+  .panel{padding-inline:8px}
+  main{width:calc(var(--size) + 22px)}
+  .stats,.counter{gap:7px}
+  .counter{padding-left:7px}
+  #port,.stats{font-size:15px}
+  #number{font-size:14px;padding-inline:4px}
+  #par{font-size:12px}
+  #port,.mail{gap:4px}
+  .actions{gap:7px}
+  .actions button{font-size:15px;padding-inline:3px;gap:4px}
+  #message{font-size:14px;min-height:50px}
+  :lang(en) h1{font-size:min(7vw,4.5svh)}
+  kbd{display:none}
+}
+@media(max-width:380px),(max-height:582px){
+  h1,:lang(en) h1{font-size:min(6.5vw,25px);gap:5px}
+  nav{gap:5px} nav .key{width:36px;min-height:36px;font-size:15px}
+  #port,.stats{font-size:14px}
+  .stats{gap:5px}
+  #par{font-size:11px}
+  .status{padding-inline:0}
+  .counter{flex-direction:column;gap:0;line-height:1.25}
+}
+@media(orientation:landscape) and (max-height:590px){
+  main{--size:min(calc(100svh - 38px),55vw);width:auto;grid-template-columns:var(--size) min(37vw,285px);align-items:center;gap:8px 24px;padding:16px 0 22px}
+  .panel{display:contents}
+  #sea{grid-column:1;grid-row:1/5;box-shadow:0 0 0 9px var(--paper),0 0 0 12px var(--ink),0 5px 0 12px var(--ink);border-radius:6px}
+  header,.actions,.status,#message{grid-column:2}
+  header{flex-direction:column;gap:8px}
+  nav{gap:10px}
+  h1,:lang(en) h1{font-size:clamp(22px,7svh,36px)}
+  .status,#message{background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:4px 6px}
+  .status{height:auto;flex-wrap:wrap;justify-content:space-around}
+  #port{min-height:30px}
+  .actions button{flex-direction:column;font-size:12px;height:58px;line-height:1;gap:3px}
+  .stats{font-size:13px}
+  dialog{padding:12px 18px 18px}
+  #letter{padding-block:5px}
+  #letter canvas{display:none}
+  h2,#seal{margin-bottom:5px}
+  #map .key{min-height:52px}
+  .row{margin-top:10px}
+}
+@media(orientation:landscape) and (max-height:340px){
+  main{row-gap:5px}
+  header{gap:3px}
+  #message{min-height:42px;font-size:13px}
+  #seal{padding:4px 12px}
+  #letter p{font-size:15px;line-height:1.3}
+  .link{margin-top:9px}
+}
+</style>
+<canvas id="scenery" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <h1><canvas id="logo" width="42" height="30" aria-hidden="true"></canvas><span id="title">海鹦邮局</span></h1>
+    <nav>
+      <button id="sound" class="key"></button>
+      <button id="help" class="key">?</button>
+      <button id="lang" class="key">EN</button>
+    </nav>
+  </header>
+  <section class="panel">
+    <div class="status">
+      <button id="port"><span id="number"></span><span id="name"></span><span class="down"></span></button>
+      <div class="stats">
+        <span class="mail"><canvas id="mailIcon" width="32" height="32" aria-hidden="true"></canvas><span id="count"></span></span>
+        <span class="counter"><span id="moves"></span><span id="par"></span></span>
+      </div>
+    </div>
+    <canvas id="sea" width="216" height="216" tabindex="0"></canvas>
+    <div id="message" role="status"></div>
+  </section>
+  <div class="actions">
+    <button id="undo" class="key"><span></span><kbd>Z</kbd></button>
+    <button id="hint" class="key yellow"><span></span><kbd>H</kbd></button>
+    <button id="reset" class="key"><span></span><kbd>R</kbd></button>
+  </div>
+</main>
+<dialog id="box"></dialog>
+<script>
+'use strict';
+function drawScenery(canvas) {
+  const H = canvas.height = 288, W = canvas.width = Math.round(H * canvas.clientWidth / canvas.clientHeight)
+  const c = canvas.getContext('2d'), horizon = 145
+  let seed = 798
+  const rand = n => Math.floor(((seed = seed * 16807 % 2147483647) / 2147483647) * n)
+  function box(x,y,w,h,col) {
+    c.fillStyle = col
+    c.fillRect(Math.floor(x),Math.floor(y),w,h)
+  }
+  function oval(x,y,w,h,col) {
+    for (let k=-h; k<=h; k++) {
+      const r=Math.floor(w*Math.sqrt(1-k*k/(h+.4)**2))
+      box(x-r,y+k,2*r+1,1,col)
+    }
+  }
+  function wash(y,h,colors) {
+    const g=c.createLinearGradient(0,y,0,y+h)
+    colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s))
+    box(0,y,W,h,g)
+  }
+  wash(0,horizon,['#65c7f5','#8bddfa','#c1f2f7','#fff8d8'])
+  function cloud(x,y,r) {
+    const p=[]
+    for(let i=-r;i<r;i+=3+rand(6)) {
+      const a=Math.round((r-Math.abs(i))*(.18+rand(19)/100)+2+rand(5))
+      p.push([x+i,y-Math.round(a*.74),a+2,a])
+    }
+    for(const [dy,col] of [[2,'#cbeaf6'],[0,'#fffef0']]) {
+      for(const [u,v,w,h] of p) oval(u,v+dy,w,h,col)
+    }
+    for(const [u,v,w,h] of p) {
+      if (rand(4)>0) oval(u-1,v+Math.round(h*.77),w-2,Math.ceil(h*.31),'#d8f3fc')
+    }
+    for(let j=0;j<9;j++) box(x+rand(r*2+38)-r-19,y+rand(10)-3,5+rand(31),1+rand(2),'#fffef2')
+  }
+  cloud(12,52,57)
+  cloud(W-5,68,76)
+  cloud(W-112,38,18)
+  cloud(W*.32,100,62)
+  for(let x=-5;x<W+22;x+=55+rand(60)) cloud(x,132+rand(10),23+rand(35))
+  function gull(x,y,white) {
+    const f=white?'#fffff0':'#4383a2'
+    box(x-5,y-2,3,1,f); box(x-3,y-1,2,1,f); box(x-1,y,2,1,f)
+    box(x+1,y-1,2,1,f); box(x+3,y-2,2,1,f); box(x+4,y-3,3,1,f)
+  }
+  gull(44,20,true); gull(59,14,true)
+  gull(88,75); gull(105,69); gull(111,81)
+  gull(W-62,82); gull(W-76,74)
+  for(let x=0;x<W;x++) {
+    const a=Math.sin(x*.074)+.54*Math.cos(x*.16)+.3*Math.sin(x*.27)
+    const y=Math.floor(133+a*4+rand(2))
+    box(x,y,1,horizon-y,'#9bd4e5')
+    const z=Math.floor(140+Math.sin(.06*x)*4+a*2)
+    box(x,z,1,horizon-z,'#79bfd9')
+  }
+  wash(horizon,H-horizon,['#5abfdb','#3da6d5','#56c8d9','#86e2d8'])
+  for(let i=0;i<2*W;i++) {
+    const x=rand(W), y=rand(H-horizon)
+    box(x,horizon+y,rand(11+Math.floor(y/15))+1,1+rand(y>70?2:1),
+        ['#e2ffff88','#3491c455','#89f3eb88','#3097cb40'][rand(4)])
+  }
+  for(let i=0;i<W/3;i++) {
+    const y=rand(136), x=W*.76+rand(52+y)-26-y/2
+    box(x,horizon+y,1+rand(8),1,'#fffde8')
+    if (i%17===0) box(x+1,horizon+y-2,1,5,'#fffde8')
+  }
+  const ink='#355771', blue='#7095ac', ice='#bbd4de', red='#e9624f', plum='#a84a4e', sun='#fff9dc'
+  function tree(x,y,n) {
+    box(x,y-n,1,n,'#385878')
+    for(let i=0;i<n-3;i++) {
+      const w=Math.floor(i*.19)+Math.floor((i%6)*.52)
+      box(x-w,y-n+i,w*2+1,1,'#256878')
+      box(x-w,y-n+i,w+1,1,i%6<3?'#489c75':'#68b76c')
+    }
+  }
+  function house(x,y,w,h) {
+    box(x,y-h,w,h,ink); box(x+1,y-h,w-2,h-1,ice); box(x+1,y-h,w-6,h-1,sun)
+    box(x+3,y-5,3,5,ink); box(x+w-5,y-6,2,3,blue)
+    if(w>14) box(x+8,y-6,3,3,ink)
+    box(x+w-5,y-h-7,3,7,ink); box(x+w-4,y-h-6,1,6,sun)
+    box(x-2,y-h,w+4,2,plum)
+    for(let i=0;i<6;i++){
+      box(x-2+i,y-h-i-1,w+4-i*2,1,plum)
+      box(x-2+i,y-h-i-1,w-i*2,1,i===5?'#ffaf73':red)
+    }
+  }
+  function tower(x,y) {
+    for(let i=0;i<66;i++){
+      const r=7+Math.floor(i/11), a=y-66+i
+      const band=i>=14&&i<27||i>=41&&i<54
+      box(x-r,a,2*r+1,1,ink)
+      box(x-r+1,a,r*2-1,1,band?plum:blue)
+      box(x-r+1,a,r*2-4,1,band?'#df5147':ice)
+      box(x-r+1,a,r*2-8,1,band?red:sun)
+      box(x-r+2,a,2,1,band?'#ff9771':'#fffefa')
+    }
+    for(let i=0;i<2;i++) {
+      box(x-3,y-34-i*27,4,6,ice)
+      box(x-3,y-35-i*27,3,6,ink)
+      box(x-3,y-34-i*27,1,3,'#679ab3')
+    }
+    box(x-4,y-10,7,10,ink); box(x-3,y-9,4,9,'#804d4c')
+    box(x+1,y-5,1,1,'#ffd074')
+    box(x-10,y-68,21,3,ink); box(x-8,y-65,17,2,'#6f899d')
+    box(x-6,y-79,13,11,ink); box(x-5,y-78,10,8,'#ffce63')
+    box(x-4,y-78,6,6,'#fff9b0'); box(x-5,y-76,9,1,'#fffef5')
+    box(x-3,y-78,1,8,'#bf7146'); box(x+3,y-78,1,8,'#a65747')
+    box(x-10,y-73,21,1,ink)
+    for(let i=-10;i<=10;i+=4) box(x+i,y-73,1,5,ink)
+    box(x-8,y-80,17,2,ink); box(x,y-91,1,7,ink)
+    box(x-1,y-92,3,3,red)
+    for(let i=0;i<6;i++){
+      box(x-7+i,y-81-i,15-i*2,1,plum)
+      box(x-7+i,y-81-i,10-i,1,red)
+      box(x-5+i,y-81-i,2,1,'#ffab71')
+    }
+  }
+  function cape(right,w,y,slope) {
+    for(let i=0;i<w;i++){
+      const x=right?W-1-i:i, h=Math.floor(slope*(1-(i/w)**2)+Math.sin(i/11)*2+rand(2))
+      if(h<=0) continue
+      box(x,y-h,1,h,'#507994')
+      box(x,y-h,1,7+rand(4),'#378075')
+      box(x,y-h,1,4+rand(3),'#7fbd65')
+      box(x,y-h,1,2,'#c4dd6a')
+    }
+    for(let j=1;j<slope-11;j+=6){
+      for(let i=0;i<w;i+=5+rand(10)){
+        const h=slope*(1-(i/w)**2)
+        if(h<j+13) continue
+        const x=right?W-i:i, base=y-j-rand(5), size=rand(7)+3
+        for(let k=0;k<size;k++){
+          const left=x+Math.floor(k*.22), a=Math.min(k,size-k,2)
+          box(left-a,base+k,size+a+1,1,'#385f80')
+          box(left-a,base+k,size-1,1,k<2?'#9dbac1':'#698fa5')
+        }
+      }
+    }
+    box(right?W-w-5:0,y,w+5,2,'#c0f4ea')
+    for(let i=0;i<w/4;i++){
+      const x=right?W-rand(w)-2:rand(w), r=rand(5)+2
+      oval(x,y-2,r,r,'#365e82')
+      oval(x-1,y-3,r-1,r-1,'#6888a1')
+      box(x-2,y-r-2,r,1,'#acc3ca')
+      box(x-r,y,r*2+2,r+4,'#57b2ce')
+      box(x-r,y,r*2+2,1+rand(2),'#c0f4ea')
+    }
+    for(let i=0;i<w/3;i++) {
+      const x=right?W-rand(w)-6:rand(w)
+      box(x,y+rand(10),5+rand(9),1,i%2?'#399ec3':'#e7fff0')
+    }
+  }
+  function sail(x,y,n) {
+    box(x,y-n,1,n,ink)
+    for(let i=3;i<n-2;i++) {
+      const w=Math.floor(i*.46)
+      box(x-w-1,y-n+i,w,1,i>n-6?'#ffd597':'#fffbe1')
+      box(x+2,y-n+i,Math.floor(w*.68),1,'#fffef0')
+    }
+    box(x-5,y-n,5,2,red)
+    box(x-n/2,y,n,2,red); box(x-n/2+2,y+2,n-4,2,ink)
+    for(let i=0;i<n*.52;i++) box(x-n/2+rand(n)-2,y+4+rand(n*.7),2+rand(6),1,i%2?'#fffdeb99':'#377c9c77')
+  }
+  if(W>235) {
+    const t=Math.min(65,Math.round(W*.115))
+    cape(false,t+62,173,49)
+    for(let x=-4;x<t-12;x+=4+rand(6)) tree(x,127+rand(7),13+rand(19))
+    tower(t,137)
+    house(t-31,135,21,11); tree(t-35,138,21)
+    for(let x=t+15;x<t+50;x+=5+rand(5)) tree(x,Math.floor(129+49*(x/(t+62))**2),12+rand(13))
+    for(let i=0;i<22;i++) {
+      const x=rand(t+57), y=130+Math.floor(42*(x/(t+62))**2)
+      if(Math.abs(x-t)<6) continue
+      oval(x,y,3+rand(6),3+rand(3),'#478b6d')
+      oval(x-1,y-2,3+rand(5),3,'#8abe59')
+      box(x-3,y-5,4,2,'#bdd864')
+    }
+    cape(true,t+48,159,39)
+    for(let i=0;i<16;i++){
+      const x=rand(t+34)
+      tree(W-x,126+Math.floor(29*(x/(t+34))**2),9+rand(15))
+    }
+    for(let x=13;x<t+36;x+=15) {
+      house(W-x,124+Math.round(32*(x/(t+48))**2),13+rand(4),6+rand(6))
+    }
+    cape(true,t+15,163,24)
+    for(let x=12;x<t+13;x+=18) house(W-x,143+Math.round(18*(x/(t+18))**2),14+rand(4),6+rand(6))
+    tree(W-41,153,20); tree(W-31,152,26)
+    box(W-t-51,161,56,2,'#926354')
+    for(let i=0;i<6;i++) box(W-t-50+i*10,159,2,8,ink)
+    sail(W-t-30,198,31); sail(W-t-73,168,14); sail(t+17,214,18)
+  } else {
+    sail(Math.floor(W*.38),266,14)
+  }
+  function meadow(right,w,h) {
+    const ridge=i=>Math.round(H-h*(1-(i/w)**1.15)+3*Math.sin(i*.115)+2*Math.cos(i*.2))
+    for(let i=0;i<w;i++) {
+      const x=right?W-i-1:i,y=ridge(i)-rand(4)
+      box(x,y,1,H-y,'#31806d')
+      box(x,y,1,12+rand(13),'#68ad55')
+      box(x,y,1,3+rand(5),'#b3d85c')
+    }
+    for(let k=0;k<w*2;k++){
+      const i=rand(w),x=right?W-i-1:i, y=ridge(i)+rand(h)
+      const col=['#255d67','#53a654','#a4cc4f','#75bf54'][rand(4)]
+      box(x,y,4,1,col);box(x-1,y-2,2,2,col);box(x+2,y-1,2,1,col)
+    }
+    for(let n=0;n<Math.round(w*.29);n++) {
+      const i=rand(w-7), x=right?W-i-1:i, y=ridge(i)+rand(32)-7
+      const petal=['#fffbea','#ffd744','#ff7861','#fff5db'][rand(4)]
+      box(x,y+1,1,9,'#3d9151')
+      box(x+1,y+5,2,2,'#b8d854')
+      if(n%3===0) box(x,y,2,2,petal)
+      else {
+        box(x-2,y-1,5,3,petal);box(x-1,y-2,3,5,petal)
+        box(x,y,2,1,petal==='#ffd744'?'#f68c3f':'#ffb437')
+      }
+    }
+  }
+  meadow(false,Math.round(W*.35),W>235?54:36)
+  meadow(true,Math.round(W*.31),W>235?45:31)
+}
+
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const sea = $('sea'), pen = sea.getContext('2d'), box = $('box');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const routes = [
+  ['初潮湾','Daybreak','..#.../.o..o./#....#/.#.#../.P..o./..#...', '今天灯塔闪了两下。第一次是给船，第二次是给你。','The lighthouse blinked twice. Once for the ships, once for you.'],
+  ['贝壳滩','Shell Bay','##...P/.o..o./....../....o./.#.#.#/....#.', '我捡到一枚会唱歌的贝壳，等你回来听。','I found a shell that sings. Come listen when you get back.'],
+  ['松风岛','Pine Isle','....../##...o/....../..o.#./#o...P/.#.#..', '松果落在铁皮屋顶上，猫以为你在敲门。','A pine cone fell on the roof. The cat thought it was you knocking.'],
+  ['柠檬港','Lemon Pier','..#.#./....#./.o...o/.#..P./o#..#./.....o', '柠檬汽水涨价啦。凭这封信，还是一颗贝壳一杯。','Lemonade costs more now. With this letter, it’s still one shell a glass.'],
+  ['双子礁','The Twins','..#.../P#..../..#.../...o.o/..##../..o.o#', '两块礁石终于有名字了。哥哥叫左边，弟弟也叫左边。','We named both rocks Left. It depends which way you sail.'],
+  ['风筝岬','Kite Cape','o...#./.##.P./...#../...#.o/.o..#./#...o.', '昨天风筝断了线，今早收到一封来自云上的回信。','My kite flew away yesterday. This morning the clouds wrote back.'],
+  ['雾铃湾','Fog Bells','..o.#./#...o./o#...#/.#..../.#..o./...P.#', '雾大时听铃声。叮叮，是码头。叮叮叮，是猫。','In the fog, listen. Two bells for the pier. Three for the cat.'],
+  ['盐花屿','Sea Salt','#..o.o/.....#/..o#o./o..#.P/.#..#./.....#', '面包房送来一袋海盐饼干。还剩两块。现在是一块了。','The baker sent sea salt cookies. There are two left. Make that one.'],
+  ['蓝鲸渡','Whale Run','.o##o./.....#/.o.#.o/..o#../....../.#..P#', '鲸鱼打了个喷嚏，整座岛都看见了彩虹。','A whale sneezed and the whole island saw a rainbow.'],
+  ['北极星','Polaris','..o.##/#.#o../.o...#/....o./..#..#/..P#.o', '我把星星画在信封背面，你迷路时就翻过来。','I drew the stars on the back. Turn this over if you lose your way.'],
+  ['晚霞港','Sunset','o..o../##...o/...#P#/....#./.##..o/..o..#', '太阳落下去了，今天最后一班船还在等一名小邮差。','The sun has set. The last ferry is waiting for one little postbird.'],
+  ['归巢岛','Home Port','....../o..#../#P..#o/....o./o...#./###.o#', '这封不用送。小邮差，汤在锅里，灯给你留着。','This one’s for you, little postbird. Soup’s on the stove. I left the light on.']
+];
+
+// Hand-drawn sprites. One character is one pixel.
+const colors = {
+  n:'#12344e', b:'#225071', t:'#3d89ac', c:'#91dce7', w:'#fffef5', p:'#fff1bc',
+  y:'#ffcf36', l:'#ffe86c', a:'#ff9632', o:'#d65922', r:'#ff5245', d:'#b92c38',
+  s:'#ffc878', h:'#b07043', m:'#854136',
+  g:'#1d805e', f:'#41b962', v:'#97d749', i:'#d4f565', k:'#146363',
+  u:'#4d7192', e:'#7da7b5', j:'#bbe3da'
+};
+const puffin = [
+'...........nnnnnn.............',
+'.........nnyyyyyynn...........',
+'........nyyllllyyyann.........',
+'.......nyylyyyyyyaaaan........',
+'.......naaaaannnannnnnnn......',
+'.......nnnnnnyyynbbbbbnn......',
+'......nnnnbnnnnnnnnnnnnnnn....',
+'......nnbnnnwwwwwwwnnnnnn.....',
+'.....nnbnnnwwwwwwwwwn.........',
+'.....nnnnnwwwwwwnnwwnnnn......',
+'.....nnnnnwwwwwwnnwnlyyann....',
+'.....nnnnnwwsswwwwwnyyaaaan...',
+'.....nnnnnnwwwwwwwwnaaaaoonn..',
+'...rrnnnnnnnwwwwwwwwnoonn.....',
+'.nrrrdnnnnnnnnwwwwwnnnn.......',
+'nrrdddrnnrrrnnnnnnnnn.........',
+'nnddnnnrrrrrrrrrrrrdn.........',
+'..nnnnbbnnddddddddnn..........',
+'...nnbbbnnnwwwwwwwn...........',
+'..nbbbnnnnwwwwwwwwwn..........',
+'..nnnnnnnnwwwwwwwwwn......nnn.',
+'.nnnnnnnnnnnnnnnnnnnnnnnnnyyn.',
+'npppppppppppppppppppppppppynn.',
+'.nyyyyyyyyyyyyyyyyyyyyyyyyyn..',
+'..nrrrrrrrrrrrrrrrrrrrrrrrn...',
+'..nddrrrwwrrrrrrrrrrwwrrdn....',
+'...ndddrrrrrrrrrrrrrrrrdn.....',
+'....nnnddddddddddddddnnn......',
+'.......nnnnnnnnnnnnnn.........'
+];
+const letter = [
+'..nnnnnnnnnnnnnnnnnn..',
+'.nppppppppppppppppppn.',
+'nwllllllllllllllllllwn',
+'nyoppppppppppppppppoyn',
+'nyyhoppppppppppppohlyn',
+'nyllhoppppppppppohllyn',
+'nylllhoppppppppohlllyn',
+'nyllllhoddppddohllllyn',
+'nylllllmdrrrrdmlllllyn',
+'nylllyyhdrrrrdhyylllyn',
+'nylyyahoodrrdoohaayyyn',
+'nyyyhoyyyoddooyyohyyyn',
+'nyahoyyyyyyyyyyyyohayn',
+'nahoyyyyyyyyyyyyyyohan',
+'.naaaaaaaaaaaaaaaaaann',
+'..nnnnnnnnnnnnnnnnnn..'
+];
+const pine = [
+'......k......',
+'.....kik.....',
+'.....kvk.....',
+'....kivfk....',
+'...kivvfgk...',
+'....kvfgk....',
+'...kivvfgk...',
+'..kivvffggk..',
+'...kvvvfgk...',
+'..kivffvfgk..',
+'.kivvfffgggk.',
+'..kvfgffggk..',
+'.kvvffffgggk.',
+'kvvfffggggggk',
+'kkggggggkkgkk',
+'..kkkmmkkkk..',
+'.....mhk.....',
+'.....kmk.....'
+];
+const rock = [
+'....kkkkk...',
+'...kjjjeuk..',
+'..kjjeeeuk..',
+'.kjeeeuuuk..',
+'.keeeuuuubk.',
+'keeeuuuubbk.',
+'keuuuubbbbbk',
+'.kkkkkkkkkk.'
+];
+const art = {
+  undo:['....n..........','...nn..........','..ncn..........','.nccnnnnnnnn...','nccccccccccnn..','.nccttttttccnn.','..ntnnnnnntccn.','...nn....nntcnn','....n.....nttcn','..........nttcn','..........nttnn','.........ntttn.','.......nntttn..','.....nnnttnn...','....nnnnnn.....'],
+  hint:['.....nnnnn.....','...nnlllllnn...','..nlllyyyyynn..','..nlwlyyyyyan..','.nlwlyyyyyyaan.','.nllyyyyyyyaan.','.nlyynyyynyann.','..nyyynnnyaan..','...naaynayaan..','....naaynaan...','....nnnnnnn....','....ncccttn....','....nnnnnnn....','.....ntttn.....','......nnn......'],
+  reset:['....nnnnnn...n.','...nrrrrrrn.nrn','..nrddddrrrnrn.','.nrdnnnnndrrrn.','.ndn....nrrrrn.','nrn....nrrrrrn.','nrn....nnnnnnn.','nrn............','nrn.........nn.','nrdn.......nrn.','.nrdn.....nrdn.','..nrdnnnnnrdn..','...nrrddddrn...','....nnrrrrn....','......nnnn.....'],
+  sound:['......n........','.....nn....n...','....ncn.....n..','...nccn..n...n.','nnncccn...n..n.','nctcccn...n...n','nctcccn...n...n','nctcccn...n...n','nctcccn...n...n','nnncccn...n..n.','...nccn..n...n.','....ncn.....n..','.....nn....n...','......n........'],
+  mute:['......n........','.....nn........','....ncn........','...nccn........','nnncccn..r...r.','nctcccn...r.r..','nctcccn....r...','nctcccn...r.r..','nctcccn..r...r.','nnncccn........','...nccn........','....ncn........','.....nn........','......n........']
+};
+function paint(ctx, sprite, x, y) {
+  sprite.forEach((row,j) => {
+    for (let i=0;i<row.length;i++) if(row[i]!=='.'){
+      ctx.fillStyle=colors[row[i]];
+      ctx.fillRect(x+i,y+j,1,1);
+    }
+  });
+}
+function square(ctx,x,y,w,h,color){
+  ctx.fillStyle=colors[color] || color;
+  ctx.fillRect(x,y,w,h);
+}
+function icon(sprite, size=24){
+  const c=document.createElement('canvas');
+  c.width=sprite[0].length; c.height=sprite.length; c.style.width=size+'px';
+  paint(c.getContext('2d'),sprite,0,0);
+  return c;
+}
+for(const name of ['undo','hint','reset']) $(name).prepend(icon(art[name]));
+paint($('mailIcon').getContext('2d'),letter,5,8);
+const logo=$('logo').getContext('2d');
+for(const sign of [1,-1]){
+  logo.save();
+  if(sign===-1){logo.translate(42,0);logo.scale(-1,1)}
+  paint(logo,['nnnnnnnnnn.......','nwwwwwwwwwnnn....','nwwwwwwwwwwwwnn..','.nwwwwwwwwwwwwwnn','..ncccwwwwwwwwwwn','..nnnnwwwwwwwwwwn','..nwwwwwwwwwwwwwn','...nwwwwwwwwwwwwn','....nccccwwwwwwwn','....nnnnnwwwwwwwn','....nwwwwwwwwwwwn','.....nccwwwwwwwwn','......nnnnnnnnnnn'],0,4);
+  logo.restore();
+}
+paint(logo,letter,10,10);
+
+function island(ctx, x, y, style){
+  const rect=(dx,dy,w,h,c)=>square(ctx,x+dx,y+dy,w,h,c);
+  // Broken rings of surf, then a stepped sandy shore.
+  rect(-13,6,27,8,'#209aac');rect(-15,8,31,4,'#209aac');
+  rect(-9,14,18,1,'#a1e8e6');rect(12,12,3,1,'w');rect(-15,11,3,1,'w');
+  for(const [yy,w,h,c] of [[2,10,11,'k'],[4,13,7,'k'],[6,14,3,'k'],[1,9,11,'h'],[4,12,6,'s'],[6,13,3,'s'],[9,10,2,'s'],[11,7,1,'s'],[2,10,6,'p'],[4,12,4,'p'],[7,8,2,'p'],[8,6,2,'p'],[1,8,6,'g'],[3,10,3,'g'],[0,8,6,'v'],[2,10,3,'v'],[1,6,3,'i']]) rect(-w,yy,2*w,h,c);
+  if(style===0){
+    paint(ctx,pine,x-11,y-12);paint(ctx,pine,x-2,y-16);
+    rect(5,6,3,1,'f');
+  }else if(style===1){
+    paint(ctx,rock,x-10,y-5);paint(ctx,rock,x-3,y-10);
+    paint(ctx,rock,x,y-2);
+    rect(-8,3,2,2,'f');rect(-6,2,1,3,'g');rect(-5,4,2,1,'f');
+  }else{
+    paint(ctx,pine,x-9,y-14);paint(ctx,rock,x+1,y-2);
+    rect(-9,3,3,2,'f');rect(-8,2,1,2,'r');rect(-6,1,2,2,'w');
+  }
+  rect(-9,9,2,1,'s');rect(7,8,2,1,'s');rect(2,10,2,1,'h');
+  rect(-14,12,6,1,'c');rect(7,13,5,1,'w');
+}
+function sparkle(ctx,x,y,n,c){
+  square(ctx,x-n,y,n*2+1,1,c);square(ctx,x,y-n,1,n*2+1,c);
+}
+const posX=p=>p%6*36+18, posY=p=>Math.floor(p/6)*36+18;
+const water=document.createElement('canvas');
+water.width=water.height=216;
+function drawChart(){
+  const ctx=water.getContext('2d');
+  for(let p=0;p<36;p++){
+    const x=posX(p),y=posY(p),r=Math.floor(p/6);
+    square(ctx,x-18,y-18,36,36,(r+p)%2?'#51ced5':'#5cd6d9');
+    square(ctx,x-18,y-18,36,1,'#34b6c7');square(ctx,x-18,y-18,1,36,'#34b6c7');
+    square(ctx,x-17,y-17,35,1,'#83e5e2');square(ctx,x-17,y-17,1,35,'#83e5e2');
+    for(let i=0;i<3;i++){
+      const sx=x-13+(p*19+i*11+r*3)%23,sy=y-13+(p*7+i*13+r)%26;
+      square(ctx,sx,sy,3+(p+i)%4,1,i===1?'#a5eae7':'#42c3cf');
+      if(i===1) square(ctx,sx+5,sy-1,2,1,'#acede8');
+    }
+    if(chart[p]==='#') island(ctx,x,y,(p*7+r+level)%3);
+  }
+}
+function drawBoat(ctx,x,y,left){
+  ctx.save();ctx.translate(x,y);
+  if(left)ctx.scale(-1,1);
+  square(ctx,-10,12,20,3,'#1992b3');
+  square(ctx,-13,11,27,2,'#1992b3');
+  square(ctx,9,13,4,1,'w');square(ctx,-15,12,5,1,'w');square(ctx,-10,14,4,1,'c');
+  paint(ctx,puffin,-15,-16);
+  ctx.restore();
+}
+function drawMail(p,t){
+  const x=posX(p),y=posY(p), bob=Math.round(Math.sin(t*.003+p)*1.2);
+  square(pen,x-8,y+9,16,3,'#26a5b7');square(pen,x-11,y+9,22,1,'#26a5b7');
+  square(pen,x+5,y+12,5,1,'#d0fcf5');square(pen,x-12,y+11,3,1,'w');
+  paint(pen,letter,x-11,y-9+bob);
+  sparkle(pen,x+11,y-10+bob,Math.round(Math.sin(p+t*.005))+2,'w');
+  sparkle(pen,x-12,y+5+bob,1,'p');
+}
+function trail(from,to,t){
+  const dx=Math.sign(posX(to)-posX(from)),dy=Math.sign(posY(to)-posY(from));
+  pen.save();pen.translate(posX(from),posY(from));pen.rotate(Math.atan2(dy,dx));
+  const len=Math.abs(posX(to)-posX(from))+Math.abs(posY(to)-posY(from));
+  const mid=Math.round(len/2)+Math.round(Math.sin(t*.006)*2);
+  for(let i=20;i<len-13;i+=8) square(pen,i,-1,4,2,'#f5ffea');
+  paint(pen,['......nn......','......nwn.....','......nwwn....','nnnnnnnwwwn...','nwwwwwwwwwwn..','nwwwwwwwwwwwn.','nppppppppppppn','npppppppppppn.','nnnnnnnppppn..','......npppn...','......nppn....','......npn.....','......nn......'],mid-7,-6);
+  pen.restore();
+}
+
+const directions=[-6,1,6,-1], arrows=['↑','→','↓','←'];
+let english=!navigator.language.toLowerCase().startsWith('zh'), sound=true, audio;
+let level,chart,letters,par,state,guide,notice,motion,burst,press,screen;
+const log=[], best=[], queued=[];
+const tr=(zh,en)=>english?en:zh;
+const pad=n=>String(n).padStart(2,'0');
+const steps=n=>tr(n+' 步',n+(n===1?' move':' moves'));
+const bit=p=>1<<letters.indexOf(p);
+const score=()=>letters.filter(p=>!(state.mail & bit(p))).length;
+
+function slide(s,d){
+  let p=s.p;
+  while(true){
+    const q=p+d;
+    if(q<0 || q>=36 || chart[q]==='#' || (Math.abs(d)===1 && Math.floor(p/6)!==Math.floor(q/6))) break;
+    p=q;
+    if(letters.includes(p) && (s.mail & bit(p))) return {p,mail:s.mail ^ bit(p)};
+  }
+  return {p,mail:s.mail};
+}
+// Each position plus the set of remaining letters is one node in the route graph.
+function solve(s){
+  const q=[{s,path:[]}],seen=new Set([s.p+36*s.mail]);
+  for(let i=0;i<q.length;i++){
+    const {s,path}=q[i];
+    if(!s.mail) return path;
+    for(const d of directions){
+      const to=slide(s,d), id=to.p+36*to.mail;
+      if(!seen.has(id)){
+        seen.add(id);
+        q.push({s:to,path:[...path,d]});
+      }
+    }
+  }
+}
+function begin(n){
+  if(box.open) box.close();
+  level=n;
+  chart=routes[n][2].replaceAll('/','');
+  letters=[...chart].flatMap((a,i)=>a==='o'?[i]:[]);
+  state={p:chart.indexOf('P'),mail:(1<<letters.length)-1,left:false};
+  log.length=0;
+  par=solve(state).length;
+  motion=burst=null;
+  queued.length=0;
+  drawChart();
+  instruct();
+}
+function instruct(){
+  guide=null;notice=null;
+  if(level===0 && log.length<3 && score()===log.length) guide=solve(state)[0];
+  update();
+}
+function update(){
+  $('number').textContent=pad(level+1);
+  $('name').textContent=routes[level][+english];
+  $('count').textContent=score()+' / '+letters.length;
+  $('moves').textContent=steps(log.length);
+  $('par').textContent=tr('最短 ','Par ')+par;
+  $('undo').disabled=log.length===0;
+  $('port').ariaLabel=tr('切换航线','Choose a route')+' · '+$('name').textContent;
+  sea.ariaLabel=tr('滑动或按方向键收信。','Swipe or use arrows to collect letters. ')+$('count').textContent;
+  const arrow=arrows[directions.indexOf(guide)];
+  let text=tr('滑动或按方向键，收齐所有的信。','Swipe or use arrow keys to collect all the mail.');
+  if(level===0 && guide && !log.length) text=tr('收齐 3 封信！<b>向右滑、点箭头或按 →</b>','Collect 3 letters! <b>Swipe right, tap → or press →</b>');
+  else if(guide) text=tr('收到信就会停船。接着走 <b>'+arrow+'</b>','Mail stops the boat. Next, go <b>'+arrow+'</b>');
+  else if(level===1) text=tr('滑动或点船的上下左右，碰到岛或岸就停。','Tap above, below or beside the boat. Islands and edges stop it.');
+  else if(level===2) text=tr('收走的信，下次经过就不会停了。','Sail right through a spot once its mail is gone.');
+  else if(state.mail && score()===letters.length-1) text=tr('只差最后一封了！','One last letter to go!');
+  if(notice==='blocked') text=tr('这里过不去，换个方向试试。','Blocked. Try another direction.');
+  else if(notice) text=tr('走 <b>'+arrow+'</b>，从这里最少还要 '+notice+' 步。','Go <b>'+arrow+'</b> · '+steps(notice)+' left on the shortest path.');
+  $('message').innerHTML=text;
+}
+function label(){
+  document.documentElement.lang=tr('zh-CN','en');
+  $('title').textContent=tr('海鹦邮局','Puffin Post');
+  $('lang').textContent=tr('EN','中文');
+  $('lang').ariaLabel=tr('English','切换为中文');
+  $('help').title=$('help').ariaLabel=tr('玩法说明','How to play');
+  $('sound').title=$('sound').ariaLabel=sound?tr('关闭音效','Mute'):tr('开启音效','Unmute');
+  $('sound').replaceChildren(icon(sound?art.sound:art.mute));
+  for(const [id,zh,en] of [['undo','撤销','Undo'],['hint','提示','Hint'],['reset','重开','Retry']]){
+    $(id).querySelector('span').textContent=tr(zh,en);
+  }
+  update();
+}
+function chime(notes){
+  if(!sound)return;
+  audio ||= new AudioContext();
+  if(audio.state==='suspended') audio.resume();
+  notes.forEach((hz,i)=>{
+    const start=audio.currentTime+i*.085;
+    const wave=audio.createOscillator(), vol=audio.createGain();
+    wave.type='sine';
+    wave.frequency.value=hz;
+    vol.gain.setValueAtTime(.001,start);
+    vol.gain.exponentialRampToValueAtTime(.09,start+.01);
+    vol.gain.exponentialRampToValueAtTime(.001,start+.28);
+    wave.connect(vol).connect(audio.destination);
+    wave.start(start);wave.stop(start+.3);
+  });
+}
+function move(d){
+  if(box.open||!state.mail)return;
+  if(motion){queued.push(d);return}
+  const to=slide(state,d);
+  if(to.p===state.p){
+    notice='blocked';
+    update();
+    chime([164]); return;
+  }
+  to.left=Math.abs(d)===1 ? d<0 : state.left;
+  const length=Math.abs((to.p-state.p)/d);
+  guide=null;
+  $('undo').disabled=false;
+  motion={to,start:performance.now(),duration:reduced.matches?0:125+length*43};
+  chime([330]);
+}
+function arrive(t){
+  const prev=state;
+  log.push(state);
+  state=motion.to;
+  motion=null;
+  if(prev.mail!==state.mail){
+    burst={p:state.p,start:t};
+    chime(state.mail?[659,880]:[523,659,784,1047]);
+  }
+  instruct();
+  if(!state.mail){
+    best[level]={moves:Math.min(best[level]?.moves??Infinity,log.length),par};
+    $('message').textContent=tr('信件已收齐！','All mail collected!');
+  }
+}
+function undo(){
+  if(!log.length && !motion)return;
+  if(!motion) state=log.pop();
+  motion=burst=null;
+  queued.length=0;
+  chime([392,330]);
+  instruct();
+}
+function hint(){
+  if(!state.mail || motion)return;
+  const path=solve(state);
+  guide=path[0];
+  notice=path.length;
+  chime([587,784]);
+  update();
+}
+function render(now){
+  const t=reduced.matches?0:now;
+  if(motion && now-motion.start>=motion.duration) arrive(now);
+  if(!motion && queued.length && !box.open) move(queued.shift());
+  pen.drawImage(water,0,0);
+  for(const p of letters) if(state.mail & bit(p)) drawMail(p,t);
+  if(guide) trail(state.p,slide(state,guide).p,t);
+  let x=posX(state.p),y=posY(state.p),left=state.left;
+  if(motion){
+    const ratio=motion.duration?Math.max(0,now-motion.start)/motion.duration:1;
+    const f=1-(1-ratio)**2;
+    const dx=posX(motion.to.p)-x,dy=posY(motion.to.p)-y;
+    for(let i=0;i<5;i++){
+      const u=f*(i/5);
+      square(pen,x+Math.round(dx*u)-2,y+Math.round(dy*u)+8+i%2*3,5,1,'#ddfff4');
+    }
+    x+=Math.round(dx*f);y+=Math.round(dy*f);
+    left=motion.to.left;
+  }else y+=Math.round(Math.sin(t*.004));
+  drawBoat(pen,x,y,left);
+  if(burst){
+    const f=(now-burst.start)/(reduced.matches?1:405);
+    if(f<1){
+      for(let i=0;i<9;i++){
+        const a=i*2*Math.PI/9,r=11+16*f;
+        sparkle(pen,posX(burst.p)+Math.round(Math.cos(a)*r),posY(burst.p)+Math.round(Math.sin(a)*r)-5,Math.round(2-2*f),i%2?'w':'l');
+      }
+    }else{
+      burst=null;
+      if(!state.mail) finish();
+    }
+  }
+  requestAnimationFrame(render);
+}
+function show(kind,html){
+  screen=kind;
+  box.innerHTML=html;
+  box.setAttribute('aria-labelledby','heading');
+  if(kind!=='win'){
+    box.insertAdjacentHTML('afterbegin','<button class="close" aria-label="'+tr('关闭','Close')+'">×</button>');
+    box.querySelector('.close').onclick=()=>state.mail?box.close():finish();
+  }
+  if(!box.open)box.showModal();
+  box.scrollTop=0;
+}
+function rules(){
+  const questions=tr('第一关有没有卡住？如果有，卡在哪里？\n\n之后你做了什么？','Did you get stuck on the first level? If so, where?\n\nWhat did you do next?');
+  show('rules','<h2 id="heading">'+tr('邮差手册','How to play')+'</h2><div id="rules"></div>'+
+    '<div class="row"><button class="key yellow" id="go">'+tr('出发','Set sail')+'</button></div>'+
+    '<a id="feedback" href="https://github.com/Cornelius-Chen/puffin-post/issues/new?body='+encodeURIComponent(questions)+'" target="_blank" rel="noopener noreferrer">'+tr('公开反馈 · GitHub','Public feedback · GitHub')+'</a>'+
+    '<small>'+tr('自愿留言，提交后所有人可见。','Feedback is optional. Anyone can read your post.')+'</small>');
+  for(const [sprite,zh,en] of [
+    [puffin,'在海面滑动、点击目的方向，或按方向键 / WASD 直航。','Swipe anywhere on the sea, tap in a direction, or use the arrow keys / WASD.'],
+    [pine,'小船会一直走，碰到小岛、边界或信件才停。','Sail in a straight line until an island, the edge or a letter stops you.'],
+    [letter,'信件只能让船停一次。收齐就过关，试试最少步数！','Each letter stops you just once. Collect them all in as few moves as you can.'],
+    [art.hint,'Z 撤销，H 提示，R 重开。点地名选关，刷新后成绩清空。','Z to undo, H for a hint, R to retry. Tap a port to pick a level. Scores last until reload.']
+  ]){
+    const p=document.createElement('p');
+    p.append(icon(sprite,sprite===pine?27:36),tr(zh,en));$('rules').append(p);
+  }
+  $('go').onclick=()=>box.close();
+}
+function atlas(){
+  show('map','<h2 id="heading">'+tr('航线图','Routes')+' · '+best.filter(Boolean).length+' / '+routes.length+'</h2><div id="map"></div><p>'+tr('★ 最短航线　✓ 已收齐','★ Best route　✓ Completed')+'</p>');
+  routes.forEach((r,i)=>{
+    const b=document.createElement('button');
+    const gold=best[i] && best[i].moves===best[i].par;
+    b.className='key'+(i===level?' yellow':'')+(gold?' gold':'');
+    b.innerHTML=pad(i+1)+' '+r[+english]+'<small>'+(best[i]?(gold?'★ ':'✓ ')+steps(best[i].moves):tr('去收信','Set sail'))+'</small>';
+    b.onclick=()=>begin(i);
+    $('map').append(b);
+  });
+}
+function finish(){
+  const r=routes[level], gold=log.length===par;
+  const next=routes.map((_,i)=>(level+1+i)%routes.length).find(i=>!best[i]);
+  show('win','<div id="seal">'+(gold?tr('★ 最短航线 ★','★ Perfect route ★'):tr('信件收齐','All mail aboard'))+'</div>'+
+    '<h2 id="heading">'+tr('来自'+r[0]+'的信','Mail from '+r[1])+'</h2>'+
+    '<div id="letter"><p>'+r[3+Number(english)]+'</p></div>'+
+    '<div id="score">'+steps(log.length)+tr('　·　最短 ','　·　Par ')+par+tr('　·　最佳 ','　·　Best ')+best[level].moves+'</div>'+
+    '<div class="row"><button id="again" class="key">'+tr('再玩一次','Retry')+'</button><button id="next" class="key yellow">'+(next==null?tr('集齐了！看航线','All done! Routes'):tr('下一关 →','Next →'))+'</button></div>'+
+    (next==null?'':'<button id="routes" class="link">'+tr('查看航线图','View routes')+'</button>'));
+  $('letter').prepend(icon(puffin,58));
+  $('again').onclick=()=>begin(level);
+  $('next').onclick=()=>next==null?atlas():begin(next);
+  $('next').focus();
+  if($('routes'))$('routes').onclick=atlas;
+}
+box.oncancel=e=>{if(!state.mail){e.preventDefault();if(screen==='map')finish()}};
+$('lang').onclick=()=>{english=!english;label();};
+$('help').onclick=rules;
+$('port').onclick=atlas;
+$('undo').onclick=undo;
+$('hint').onclick=hint;
+$('reset').onclick=()=>begin(level);
+$('sound').onclick=()=>{sound=!sound;label();chime([659,784])};
+sea.onpointerdown=e=>{
+  if(!e.isPrimary || e.button!==0)return;
+  sea.setPointerCapture(e.pointerId);
+  press={x:e.clientX,y:e.clientY};
+};
+sea.onpointercancel=()=>press=null;
+sea.onpointerup=e=>{
+  if(!e.isPrimary || !press)return;
+  let dx=e.clientX-press.x,dy=e.clientY-press.y;
+  press=null;
+  const rect=sea.getBoundingClientRect();
+  if(Math.max(Math.abs(dx),Math.abs(dy))<12){
+    dx=e.clientX-rect.left-posX(state.p)*rect.width/216;
+    dy=e.clientY-rect.top-posY(state.p)*rect.height/216;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<rect.width/18)return;
+  }
+  move(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):Math.sign(dy)*6);
+};
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey)return;
+  const key=e.key.toLowerCase();
+  if(box.open){
+    if(screen==='win' && key==='r')begin(level);
+    return;
+  }
+  const d={arrowup:-6,arrowright:1,arrowdown:6,arrowleft:-1,w:-6,d:1,s:6,a:-1}[key];
+  if(d)e.preventDefault();
+  if(e.repeat)return;
+  if(d)move(d);
+  if(key==='z')undo();
+  if(key==='h')hint();
+  if(key==='r')begin(level);
+  if(key==='?')rules();
+});
+window.addEventListener('resize',()=>drawScenery($('scenery')));
+drawScenery($('scenery'));
+begin(0);
+label();
+requestAnimationFrame(render);
+</script>
+</html>
+
